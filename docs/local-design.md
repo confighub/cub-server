@@ -68,7 +68,7 @@ and `cub server local open` find it.
 
 | What | From | Size |
 |---|---|---|
-| Server | `ghcr.io/confighubai/confighub-server-darwin-arm64:vX.Y.Z`, an OCI artifact with one archive: the `confighub` binary, `migrations/` and the license files | about 58MB |
+| Server | `ghcr.io/confighubai/confighub-server-darwin-arm64:vX.Y.Z`, an OCI artifact with two files: an archive (the `confighub` binary, `migrations/` and the license files) and `EVALUATION-LICENSE.txt` on its own | about 58MB |
 | Web UI | `ghcr.io/confighubai/confighub-ui-dist:vX.Y.Z`, an OCI artifact with one archive: `dist/` and the license files | about 4MB |
 | PostgreSQL | the `embedded-postgres-binaries-darwin-arm64v8` archive on Maven Central, at a version and SHA-256 fixed in the plugin | about 62MB |
 
@@ -80,6 +80,10 @@ artifact was not published is passed over and nothing fails.
 PostgreSQL is the stock build, unpacked with the system's `tar`. It is downloaded once and kept
 across ConfigHub upgrades. Its major version is fixed for the life of an instance's data
 directory; the plugin moves to a new major version only with a migration step of its own.
+
+Use of the server is conditioned on the ConfigHub Evaluation License Agreement. The artifact
+carries it as a file of its own, so `up` can name it, and say where the copy is kept, before the
+first download of a server.
 
 Files the plugin downloads are not quarantined by macOS, so nothing here needs notarization.
 The server binary carries the ad-hoc signature the Go linker gives every arm64 macOS binary.
