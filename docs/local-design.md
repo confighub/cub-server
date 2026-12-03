@@ -28,7 +28,7 @@ cub server local open      open the web UI in a browser, signed in
 | `--server-archive <file>` | `up` | Use this server archive and download none. With `--ui-archive`, for networks that cannot reach the registry. |
 | `--ui-archive <file>` | `up` | Use this UI archive and download none. |
 | `--postgres-dir <dir>` | `up` | Use the PostgreSQL installed here (`bin/postgres`, `bin/initdb`, `bin/pg_ctl`) and download none. |
-| `--purge` | `down` | Also delete the database, the generated keys and the downloads. |
+| `--purge` | `down` | Also delete the database, `server.env`, the administrator key and the downloads. |
 
 On any other platform every `local` command stops with one line that names `cub server install`.
 
@@ -92,7 +92,8 @@ The server binary carries the ad-hoc signature the Go linker gives every arm64 m
 
 ```
 ~/.confighub/local/
-  state.json          version, ports, generated secrets (mode 0600)
+  server.env          the server's configuration (mode 0600); yours to edit
+  version             the ConfigHub version the instance is on
   pgdata/             the database
   run/                pid files and logs
   cache/
@@ -104,26 +105,50 @@ The server binary carries the ad-hoc signature the Go linker gives every arm64 m
 The administrator's private key goes in cub's key store as `confighub-local`, beside the
 `confighub-admin` key of a kind install, so the two kinds of instance can exist together.
 
+## Configuration
+
+`server.env` is the server's whole environment, one `NAME=value` per line, each with a comment
+saying what it is. The first `up` writes it with defaults: the ports it chose, the URLs that
+follow from them, the database URL, the administrator's public key and a new token signing key.
+
+After that the file belongs to whoever runs the instance. Every later `up` starts the server with
+what the file says and never rewrites a line that is there. A change takes effect at the next
+`down` and `up`.
+
+The file is the only record of the ports. `up` reads the API, OCI and UI ports back from it to
+start the UI file server, to write the UI's `/config.json` and to point the cub context at the
+server, so changing a port in the file moves everything that depends on it. PostgreSQL's port is
+read from `DATABASE_URL`.
+
+To start again from defaults, delete the file. The next `up` writes a new one for the database
+that is there: new ports and a new signing key, which signs everyone out, and the same
+administrator, whose public key is derived from the private key in cub's key store. There is no
+`reset` command.
+
+An upgrade can need a variable the file lacks. `up` then appends it with its default and says so;
+it still changes no line that exists. A variable the new server no longer reads is named and left
+in place.
+
 ## What `up` does
 
 1. Check the platform, and that the `cub` on `PATH` is new enough, as `install` does.
 2. Resolve the version; download and unpack what the cache lacks.
-3. First run only: choose ports, generate the administrator keypair and the token signing key,
-   run `initdb`.
+3. If there is no `server.env`: choose ports, generate the token signing key and, on the first
+   run, the administrator keypair, and write the file. If there is no database, run `initdb`.
 4. Start PostgreSQL.
 5. Run `confighub db init-and-migrate`.
-6. Start the server and wait for it to answer.
+6. Start the server with `server.env` as its environment and wait for it to answer.
 7. Start the UI file server.
-8. First run only: `cub auth login --new-context` with the administrator key, then `cub space list`
-   to prove it.
+8. First run, or when the server's URL or signing key changed: `cub auth login` with the
+   administrator key, then `cub space list` to prove it.
 
 Run again on a healthy instance it changes nothing and says so.
 
 ## What is shared with `cub server install`
 
 The server's configuration comes from the same place for both: `internal/config.Build` produces
-the variables (administrator key, signing key, URLs, quota), and the local instance passes them to
-the server process as its environment where the kind install writes a ConfigMap and a Secret. The
+the variables (administrator key, signing key, URLs, quota) with their descriptions, and the local
+instance writes them to `server.env` where the kind install writes a ConfigMap and a Secret. The
 local instance adds the four that describe its own layout: `DATABASE_URL`,
 `CONFIGHUB_MIGRATIONS`, `PORT` and `OCI_PORT`.
 

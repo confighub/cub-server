@@ -14,8 +14,8 @@ Design: [local-design.md](local-design.md). Each milestone can be released on it
 
 - [ ] Pull an OCI artifact anonymously and verify its digest
 - [ ] Download, verify and unpack PostgreSQL
-- [ ] The instance directory and `state.json`; port selection
-- [ ] `config.Build` output as a process environment
+- [ ] The instance directory; port selection; writing `server.env` once and reading it back
+- [ ] `config.Build` output as `server.env`, with each variable's description as a comment
 - [ ] Start and stop PostgreSQL and the server; pid files and logs
 - [ ] Sign in with the `confighub-local` key
 - [ ] `--server-archive`, `--postgres-dir`
@@ -34,6 +34,7 @@ Done when a browser session opened with `cub server local open` can create and e
 ## 3. Versions
 
 - [ ] `--version` and `--upgrade`, with the refusal to go backwards
+- [ ] Appending a variable an upgrade needs to `server.env`; naming retired ones
 - [ ] `down --purge`
 - [ ] The cub version check
 
