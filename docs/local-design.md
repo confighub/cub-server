@@ -1,6 +1,6 @@
 # `cub server local`: ConfigHub as plain processes on a Mac
 
-Status: design, nothing built. Milestones are in [local-roadmap.md](local-roadmap.md).
+Status: milestones 1 and 2 are built, and most of 3. See [local-roadmap.md](local-roadmap.md).
 
 ## What it is
 
@@ -25,10 +25,11 @@ cub server local open      open the web UI in a browser, signed in
 |---|---|---|
 | `--version vX.Y.Z` | `up` | The ConfigHub version to run. Default: the version the instance is on, or the newest release for a new instance. |
 | `--upgrade` | `up` | Move an existing instance to the newest release. |
-| `--server-archive <file>` | `up` | Use this server archive and download none. With `--ui-archive`, for networks that cannot reach the registry. |
+| `--server-archive <file>` | `up` | Use this server archive and download none. With `--ui-archive` and `--version`, for networks that cannot reach the registry. |
 | `--ui-archive <file>` | `up` | Use this UI archive and download none. |
 | `--postgres-dir <dir>` | `up` | Use the PostgreSQL installed here (`bin/postgres`, `bin/initdb`, `bin/pg_ctl`) and download none. |
-| `--purge` | `down` | Also delete the database, `server.env`, the administrator key and the downloads. |
+| `--purge` | `down` | Also delete the database, `server.env`, the downloads, the administrator key and the instance's cub context. |
+| `--no-browser` | `open` | Print the link and open nothing. |
 
 On any other platform every `local` command stops with one line that names `cub server install`.
 
@@ -39,7 +40,7 @@ There is one local instance per user. A second one is `cub server install`.
 | Process | Listens on | Started as |
 |---|---|---|
 | PostgreSQL | loopback TCP | `pg_ctl start` on the instance's data directory |
-| ConfigHub server | loopback, an API port and an OCI port | the downloaded `confighub serve` |
+| ConfigHub server | every interface, an API port and an OCI port | the downloaded `confighub serve` |
 | Web UI | loopback | this plugin, run again as a file server |
 
 Each runs detached, with a pid file and a log file, and none is restarted if it dies or the machine
@@ -50,6 +51,11 @@ keeps its ports, so the URLs and the cub context stay valid across restarts.
 
 PostgreSQL listens on TCP because macOS limits a Unix socket path to 103 bytes, which a path under
 a home directory can exceed. It accepts loopback connections only, without a password.
+
+The server listens on every interface, as it does in a container: it has no setting for the
+address it binds. Nothing gets in without a token signed for the administrator's key, and a Mac's
+firewall, when it is on, asks before letting another machine connect. Binding loopback needs a
+change to the server.
 
 ### The web UI
 
@@ -70,9 +76,10 @@ and `cub server local open` find it.
 |---|---|---|
 | Server | `ghcr.io/confighubai/confighub-server-darwin-arm64:vX.Y.Z`, an OCI artifact with two files: an archive (the `confighub` binary, `migrations/` and the license files) and `EVALUATION-LICENSE.txt` on its own | about 58MB |
 | Web UI | `ghcr.io/confighubai/confighub-ui-dist:vX.Y.Z`, an OCI artifact with one archive: `dist/` and the license files | about 4MB |
-| PostgreSQL | the `embedded-postgres-binaries-darwin-arm64v8` archive on Maven Central, at a version and SHA-256 fixed in the plugin | about 62MB |
+| PostgreSQL | the `embedded-postgres-binaries-darwin-arm64v8` archive on Maven Central, at a version (17.12, the major version the kind install runs) and SHA-256 fixed in the plugin | about 62MB |
 
-The two artifacts are published for each ConfigHub release. The plugin pulls them anonymously,
+The three are downloaded side by side, about 125MB in all. The two artifacts are published for
+each ConfigHub release. The plugin pulls them anonymously,
 with the registry code it already uses to list image tags, and checks each blob against the digest
 in its manifest. The version is the newest release that has both artifacts, so a release whose
 artifact was not published is passed over and nothing fails.
@@ -94,10 +101,11 @@ The server binary carries the ad-hoc signature the Go linker gives every arm64 m
 ~/.confighub/local/
   server.env          the server's configuration (mode 0600); yours to edit
   version             the ConfigHub version the instance is on
+  EVALUATION-LICENSE.txt
   pgdata/             the database
   run/                pid files and logs
   cache/
-    server/vX.Y.Z/    unpacked server archive
+    server/vX.Y.Z/    unpacked server archive; other versions are deleted after an upgrade
     ui/vX.Y.Z/        unpacked UI archive
     postgres/<ver>/   unpacked PostgreSQL
 ```
@@ -117,8 +125,16 @@ what the file says and never rewrites a line that is there. A change takes effec
 
 The file is the only record of the ports. `up` reads the API, OCI and UI ports back from it to
 start the UI file server, to write the UI's `/config.json` and to point the cub context at the
-server, so changing a port in the file moves everything that depends on it. PostgreSQL's port is
-read from `DATABASE_URL`.
+server, so changing a port in the file moves everything that depends on it. The API's port is
+`PORT`, the UI's is the port of `CONFIGHUB_UI_URL`, and PostgreSQL's is the port of
+`DATABASE_URL`.
+
+The cub context is found by the server's URL. A context for `http://localhost:<PORT>` is the
+instance's context, whatever its name; there is no record of the name. Moving the API's port
+therefore signs in to a new context and leaves the old one behind.
+
+One variable is not in the file: `CONFIGHUB_MIGRATIONS`, which names a directory of one version.
+`up` sets it at each start, unless the file sets it.
 
 To start again from defaults, delete the file. The next `up` writes a new one for the database
 that is there: new ports and a new signing key, which signs everyone out, and the same
@@ -127,7 +143,7 @@ administrator, whose public key is derived from the private key in cub's key sto
 
 An upgrade can need a variable the file lacks. `up` then appends it with its default and says so;
 it still changes no line that exists. A variable the new server no longer reads is named and left
-in place.
+in place. (Not built yet.)
 
 ## What `up` does
 
@@ -139,8 +155,10 @@ in place.
 5. Run `confighub db init-and-migrate`.
 6. Start the server with `server.env` as its environment and wait for it to answer.
 7. Start the UI file server.
-8. First run, or when the server's URL or signing key changed: `cub auth login` with the
-   administrator key, then `cub space list` to prove it.
+8. With no cub context for the server's URL: `cub auth login --new-context` with the
+   administrator key, which makes that context the current one, then `cub space list` to prove
+   it. With one: `cub space list` in it, and a login into that same context only if that fails.
+   A later `up` never changes which context is current.
 
 Run again on a healthy instance it changes nothing and says so.
 
@@ -149,8 +167,8 @@ Run again on a healthy instance it changes nothing and says so.
 The server's configuration comes from the same place for both: `internal/config.Build` produces
 the variables (administrator key, signing key, URLs, quota) with their descriptions, and the local
 instance writes them to `server.env` where the kind install writes a ConfigMap and a Secret. The
-local instance adds the four that describe its own layout: `DATABASE_URL`,
-`CONFIGHUB_MIGRATIONS`, `PORT` and `OCI_PORT`.
+local instance adds the ones that describe its own layout: `PORT`, `OCI_PORT`,
+`OCI_EXTERNAL_PORT` and its own `DATABASE_URL`.
 
 Also shared: writing the administrator key and signing in, the cub version check, and finding the
 newest release in a registry.
