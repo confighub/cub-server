@@ -87,7 +87,12 @@ func TestDefaultLocalEnvReadsBackItsPorts(t *testing.T) {
 	if s.APIURL != "http://localhost:41001" || s.UIURL != "http://localhost:41003" {
 		t.Errorf("URLs read back as %s and %s", s.APIURL, s.UIURL)
 	}
-	for _, name := range []string{config.AdminJWKEnv, config.SigningKeyEnv, "CONFIGHUB_QUOTA_ENABLED", "OCI_EXTERNAL_PORT"} {
+	// Quotas are for an instance run in earnest; a laptop's is for trying things.
+	// Unset is off, which is the server's own default.
+	if _, set := lookupLocalEnv(env, "CONFIGHUB_QUOTA_ENABLED"); set {
+		t.Error("CONFIGHUB_QUOTA_ENABLED is in a new server.env; a local instance leaves quotas off by leaving it out")
+	}
+	for _, name := range []string{config.AdminJWKEnv, config.SigningKeyEnv, "OCI_EXTERNAL_PORT"} {
 		if env.get(name) == "" {
 			t.Errorf("%s is missing from a new server.env", name)
 		}
@@ -135,6 +140,15 @@ func TestLocalServerEnvIsBuiltNotInherited(t *testing.T) {
 	if strings.Contains(joined, "KEYCLOAK_REALM") {
 		t.Error("a variable of the shell reached the server")
 	}
+}
+
+func lookupLocalEnv(env localEnv, name string) (string, bool) {
+	for _, l := range env {
+		if l.Name == name {
+			return l.Value, true
+		}
+	}
+	return "", false
 }
 
 // --- versions -----------------------------------------------------------------

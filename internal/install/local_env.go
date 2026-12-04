@@ -159,6 +159,13 @@ func defaultLocalVars(ports localPorts, adminPublicJWK string) ([]config.Var, er
 		if v.Value == "" || (v.Placement != config.InConfigMap && v.Placement != config.InSecret) {
 			continue
 		}
+		// Quotas are off unless the server is told otherwise, and a local
+		// instance leaves them off: it is for trying things, and a refusal
+		// there teaches nothing. Left out rather than written as false, so the
+		// file does not present a setting nobody running one needs.
+		if v.Name == "CONFIGHUB_QUOTA_ENABLED" {
+			continue
+		}
 		switch v.Name {
 		case "DATABASE_URL":
 			v.Doc = "The instance's own PostgreSQL, which 'up' starts on the port named here. It listens on loopback only, without a password."

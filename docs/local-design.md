@@ -165,10 +165,13 @@ Run again on a healthy instance it changes nothing and says so.
 ## What is shared with `cub server install`
 
 The server's configuration comes from the same place for both: `internal/config.Build` produces
-the variables (administrator key, signing key, URLs, quota) with their descriptions, and the local
+the variables (administrator key, signing key, URLs) with their descriptions, and the local
 instance writes them to `server.env` where the kind install writes a ConfigMap and a Secret. The
 local instance adds the ones that describe its own layout: `PORT`, `OCI_PORT`,
 `OCI_EXTERNAL_PORT` and its own `DATABASE_URL`.
+
+One variable is left out: `CONFIGHUB_QUOTA_ENABLED`, which the kind install sets to enforce
+quotas. Without it the server enforces none, which suits an instance that is for trying things.
 
 Also shared: writing the administrator key and signing in, the cub version check, and finding the
 newest release in a registry.
