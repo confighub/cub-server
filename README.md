@@ -682,8 +682,10 @@ left: `~/.confighub/local` with the database, the settings and the downloads, th
 key in cub's key store, and the instance's cub context.
 
 **Limits.** There is one local instance per user. Nothing restarts it after a reboot or a crash:
-run `up` again. The server listens on every network interface, though nothing gets in without a
-token signed for the administrator's key; PostgreSQL and the web UI listen on this machine only.
+run `up` again. The server, PostgreSQL and the web UI all listen on this machine only. Servers up to v0.11.28
+listen on every network interface, where nothing gets in without a token signed for the
+administrator's key; so does an instance first started with cub-server v0.5.0, until
+`CONFIGHUB_LISTEN_ADDRESS=127.0.0.1` is added to its `server.env`.
 
 `cub server local up --help` has the flags for a network that cannot reach the registry, and
 [docs/local-design.md](docs/local-design.md) says how it works.

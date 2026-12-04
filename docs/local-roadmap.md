@@ -49,12 +49,12 @@ when it starts.
 
 - [x] README section and root help text
 - [x] Released, in v0.5.0
+- [x] The server listens on loopback only, with servers after v0.11.28
 
 Dropped: a CI job on a macOS runner. The commands are covered by unit tests and by runs by hand.
 
 ## Later, not planned
 
-- A server setting for the address it binds, so a local instance listens on loopback only
 - Copy the two artifacts to gcr.io with the images
 - Signatures and SBOMs for the two artifacts
 - A PostgreSQL major-version migration

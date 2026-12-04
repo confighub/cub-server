@@ -152,6 +152,7 @@ func defaultLocalVars(ports localPorts, adminPublicJWK string) ([]config.Var, er
 		{Name: "PORT", Value: strconv.Itoa(ports.API), Doc: "Port the API listens on. cub and the web UI reach the server at http://localhost:<PORT>."},
 		{Name: "OCI_PORT", Value: strconv.Itoa(ports.OCI), Doc: "Port the OCI registry listens on."},
 		{Name: "OCI_EXTERNAL_PORT", Value: strconv.Itoa(ports.OCI), Doc: "Port the server tells clients the OCI registry is on. The same as OCI_PORT."},
+		{Name: "CONFIGHUB_LISTEN_ADDRESS", Value: "127.0.0.1", Doc: "Address the API and the OCI registry listen on: this machine only. Remove the line to listen on every network interface. Servers up to v0.11.28 do not read it and listen on every interface."},
 	}
 	for _, v := range surface.Vars {
 		// The UI's own settings are for a UI container. Here the plugin serves
