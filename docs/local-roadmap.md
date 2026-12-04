@@ -36,17 +36,21 @@ content.
 ## 3. Versions
 
 - [x] `--version` and `--upgrade`, with the refusal to go backwards
-- [ ] Appending a variable an upgrade needs to `server.env`; naming retired ones
 - [x] `down --purge`
 - [x] The cub version check
 
 Done when an instance created on one release is upgraded to the next with its data intact.
 
+Dropped: appending a variable an upgrade needs to `server.env`, and naming retired ones. Nothing
+needs it today, a variable can be added by hand, and a server that lacks one it requires says so
+when it starts.
+
 ## 4. Ready for other people
 
-- [ ] README section and root help text
-- [ ] A CI job on a macOS runner that runs `up`, `status`, `down` for real
-- [ ] Add the command to cub's known-plugin index entry, if the entry lists commands
+- [x] README section and root help text
+- [x] Released, in v0.5.0
+
+Dropped: a CI job on a macOS runner. The commands are covered by unit tests and by runs by hand.
 
 ## Later, not planned
 

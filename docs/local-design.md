@@ -1,6 +1,6 @@
 # `cub server local`: ConfigHub as plain processes on a Mac
 
-Status: milestones 1 and 2 are built, and most of 3. See [local-roadmap.md](local-roadmap.md).
+Status: built, and released in v0.5.0. See [local-roadmap.md](local-roadmap.md).
 
 ## What it is
 
@@ -141,9 +141,8 @@ that is there: new ports and a new signing key, which signs everyone out, and th
 administrator, whose public key is derived from the private key in cub's key store. There is no
 `reset` command.
 
-An upgrade can need a variable the file lacks. `up` then appends it with its default and says so;
-it still changes no line that exists. A variable the new server no longer reads is named and left
-in place. (Not built yet.)
+A later server version can need a variable the file lacks. Add it by hand: `up` adds nothing to a
+file that exists, and a server missing a variable it requires says so when it starts.
 
 ## What `up` does
 
