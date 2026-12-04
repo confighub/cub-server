@@ -22,6 +22,9 @@ If you have no cluster it creates a local one with kind; if you have one it
 installs into that. Both use the same manifests, so an evaluation on a laptop
 and a real deployment differ in where they run, not in what runs.
 
+For a first look on a Mac with Apple silicon, 'cub server local up' runs an
+instance as plain processes instead, with no Docker and no cluster.
+
 No identity provider is required. The instance is created with a local
 administrator whose keypair is generated during the install, so there is no
 Keycloak to stand up, no realm to configure, and nobody to ask for a redirect
@@ -34,6 +37,7 @@ PREREQUISITES
 GETTING STARTED
   cub server install -i        answer a few questions, then it installs
   cub server install           the same thing from flags, for scripts and CI
+  cub server local up          on a Mac, without Docker or Kubernetes
 
 AFTERWARDS
   cub space list               you are already authenticated

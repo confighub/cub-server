@@ -15,7 +15,18 @@ This plugin lets you install a self-hosted instance of ConfigHub. You must agree
 
 **NOTE:** The code in this repo is covered by the MIT [LICENSE](LICENSE). The evaluation license is only for the Confighub Server.
 
+## Two ways to run it
+
+- **In Kubernetes**, with `cub server install`. This is what the plugin is for: it deploys
+  ConfigHub into a cluster you have, or into a local one it creates with kind, from the same
+  manifests either way. It is how ConfigHub runs in earnest, and most of this README is about it.
+- **On a Mac, as plain processes**, with `cub server local up`. This is for a first look on a
+  laptop with Apple silicon, with no Docker and no cluster. It is described in
+  [On a Mac, without Kubernetes](#on-a-mac-without-kubernetes), at the end.
+
 ## Prerequisites
+
+For the Kubernetes install:
 
 - **Docker**, running.
 - **kubectl** on your PATH.
@@ -632,3 +643,47 @@ stdout for `KEYCLOAK_CLIENT_PRIVATE_KEY_JWK`, and the public one to stderr as th
 put on the Keycloak client alongside `clientAuthenticatorType: client-jwt`. Run it once — halves
 from two runs do not go together, and Keycloak reports that as a signature failure rather than
 as a mismatched key.
+
+## On a Mac, without Kubernetes
+
+For a first look at ConfigHub on a Mac with Apple silicon, the plugin can run an instance as
+three ordinary processes: PostgreSQL, the ConfigHub server, and a file server for the web UI. It
+needs no Docker, no Kubernetes and no identity provider. Everything else in this README is about
+the Kubernetes install, which is the way to run ConfigHub in earnest and the only way on other
+platforms.
+
+```sh
+cub plugin install confighub/cub-server
+cub server local up        # download what is missing, start the instance, sign in
+cub server local open      # open the web UI, signed in
+cub server local status    # what is running, on which ports, at which version
+cub server local down      # stop it; the data stays
+```
+
+The first `up` downloads the server and the web UI for the newest ConfigHub release, and
+PostgreSQL, about 125 MB in all, and takes around ten seconds on a fast connection. Later runs
+download nothing and start in a couple of seconds. It ends with `cub` signed in as the instance's
+administrator, in a new cub context that becomes the current one.
+
+Use of the server is conditioned on the [evaluation license](EVALUATION-LICENSE.txt), as for the
+Kubernetes install. `up` saves a copy beside the instance.
+
+**Settings.** `~/.confighub/local/server.env` holds the server's configuration, ports included.
+The first `up` writes it with defaults. After that it is yours to edit: later runs start the
+server with what it says and rewrite nothing, and a change takes effect at the next `down` and
+`up`. To start again from defaults, delete the file.
+
+**Upgrading.** An instance stays on the ConfigHub version it started with.
+`cub server local up --upgrade` moves it to the newest release and migrates the database;
+`--version` names a release. An instance cannot move to an older version.
+
+**Removing it.** `cub server local down --purge` stops the instance and deletes everything it
+left: `~/.confighub/local` with the database, the settings and the downloads, the administrator
+key in cub's key store, and the instance's cub context.
+
+**Limits.** There is one local instance per user. Nothing restarts it after a reboot or a crash:
+run `up` again. The server listens on every network interface, though nothing gets in without a
+token signed for the administrator's key; PostgreSQL and the web UI listen on this machine only.
+
+`cub server local up --help` has the flags for a network that cannot reach the registry, and
+[docs/local-design.md](docs/local-design.md) says how it works.
