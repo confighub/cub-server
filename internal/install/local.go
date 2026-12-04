@@ -753,7 +753,8 @@ func LocalDown(ctx context.Context, u UI, o *LocalOptions) error {
 	}
 	if !o.Purge {
 		if exists(p.root) {
-			u.detail("the data stays in %s", p.root)
+			u.detail("the data and the downloads stay in %s", p.root)
+			u.detail("to delete all of it: cub server local down --purge")
 		}
 		return nil
 	}
