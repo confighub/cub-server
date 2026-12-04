@@ -1,4 +1,4 @@
-# `cub server local`: ConfigHub as plain processes on a Mac
+| ConfigHub server | loopback, an API port and an OCI port |# `cub server local`: ConfigHub as plain processes on a Mac
 
 Status: built, and released in v0.5.0. See [local-roadmap.md](local-roadmap.md).
 
@@ -52,10 +52,10 @@ keeps its ports, so the URLs and the cub context stay valid across restarts.
 PostgreSQL listens on TCP because macOS limits a Unix socket path to 103 bytes, which a path under
 a home directory can exceed. It accepts loopback connections only, without a password.
 
-The server listens on every interface, as it does in a container: it has no setting for the
-address it binds. Nothing gets in without a token signed for the administrator's key, and a Mac's
-firewall, when it is on, asks before letting another machine connect. Binding loopback needs a
-change to the server.
+The server listens on loopback too: `server.env` sets `CONFIGHUB_LISTEN_ADDRESS=127.0.0.1`, and
+removing that line makes it listen on every interface, as it does in a container. Servers up to
+v0.11.28 do not read the setting and listen on every interface whatever the file says. Nothing gets
+in there without a token signed for the administrator's key.
 
 ### The web UI
 

@@ -89,6 +89,9 @@ func TestDefaultLocalEnvReadsBackItsPorts(t *testing.T) {
 	}
 	// Quotas are for an instance run in earnest; a laptop's is for trying things.
 	// Unset is off, which is the server's own default.
+	if got, _ := lookupLocalEnv(env, "CONFIGHUB_LISTEN_ADDRESS"); got != "127.0.0.1" {
+		t.Errorf("CONFIGHUB_LISTEN_ADDRESS = %q in a new server.env, want 127.0.0.1", got)
+	}
 	if _, set := lookupLocalEnv(env, "CONFIGHUB_QUOTA_ENABLED"); set {
 		t.Error("CONFIGHUB_QUOTA_ENABLED is in a new server.env; a local instance leaves quotas off by leaving it out")
 	}
