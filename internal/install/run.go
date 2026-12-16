@@ -3,6 +3,7 @@ package install
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -92,7 +93,15 @@ func Run(ctx context.Context, u UI, o *Options) error {
 	}
 
 	if err := awaitReady(ctx, u, o, kube); err != nil {
-		return err
+		if o.ExternalAPIURL == "" || !errors.Is(err, errAPIUnreachable) {
+			return err
+		}
+		// The rollouts finished. What is missing is in front of the instance,
+		// and the operator may only be able to add it now that there are
+		// Services to route to.
+		u.warn("%v", err)
+		u.warn("the server is up, but nothing answers for it at %s from here yet: route that name to Service confighub-api, then sign in", o.APIURL())
+		return reportSuccess(u, o, keyPath, false)
 	}
 
 	return authenticate(ctx, u, o, keyPath)
@@ -498,8 +507,15 @@ func awaitReady(ctx context.Context, u UI, o *Options, kube kubeEnv) error {
 	}
 
 	u.detail("api at %s...", o.APIURL())
-	return waitForAPI(ctx, o.APIURL(), readyTimeout)
+	if err := waitForAPI(ctx, o.APIURL(), readyTimeout); err != nil {
+		return fmt.Errorf("%w: %w", errAPIUnreachable, err)
+	}
+	return nil
 }
+
+// errAPIUnreachable is awaitReady's when the workloads are up and the API does
+// not answer at its address.
+var errAPIUnreachable = errors.New("the API is not reachable")
 
 // authenticate points cub at the new instance and signs in, so the command ends
 // with the caller able to use what it built rather than with instructions.

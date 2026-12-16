@@ -436,6 +436,22 @@ you already have. A re-run without `--oci-url` keeps the one the instance was in
 
 ### The API's address
 
+Behind an ingress or a load balancer, say where the API and the web UI are reached:
+
+```sh
+cub server install --kube-context my-cluster \
+  --api-url https://confighub-api.example.com \
+  --ui-url https://confighub.example.com
+```
+
+The web UI calls the API at `--api-url` from the browser (`CONFIGHUB_URL` in the `confighub-ui-env`
+ConfigMap), and the server advertises `--ui-url` to its clients (`CONFIGHUB_UI_URL` in
+`confighub-env`). An https `--api-url` is also written to `CONFIGHUB_EXTERNAL_URL`, described below.
+Without the flags both are `http://localhost` on their node ports. A re-run without them keeps the
+ones the instance was installed with. Install does not create the ingress: route the two names to
+the Services `confighub-api` and `confighub-ui`. When the API does not answer at `--api-url` yet,
+install finishes and prints how to sign in once it does.
+
 A key login (`cub auth login --private-key`, and every bot) is signed for the token endpoint at
 the address the client used, and the server accepts it for the address it saw the request arrive
 at. The two differ behind a load balancer that terminates TLS and passes plain HTTP on without an
@@ -454,8 +470,9 @@ CONFIGHUB_EXTERNAL_URL: https://confighub-api.example.com
 
 The server then accepts key logins signed for that address as well, and advertises its token
 endpoint there. It reads the variable from v0.11.20. `cub server check` reports an instance that
-needs it, and so does the plan `cub server upgrade` prints. The installer package sets it from an
-https `api_url`, and a re-run of `cub server install` keeps one you added.
+needs it, and so does the plan `cub server upgrade` prints. `cub server install --api-url` and the
+installer package's `api_url` set it from an https address, and a re-run of `cub server install`
+keeps one you added.
 
 ### The database's volume
 

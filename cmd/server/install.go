@@ -39,6 +39,8 @@ Examples:
   cub server install --kube-context my-cluster a cluster you already have
   cub server install --dry-run                 render the manifests, create nothing
   cub server install --installer               render them with the installer package
+  cub server install --api-url <url> --ui-url <url>
+                                               serve behind an ingress or load balancer
   cub server install --oci-url <url>           advertise the OCI registry at <url>
   cub server install --storage-class <name>    put the database's volume on <name>
   cub server install --existing-secret <name>  read secrets from a Secret you provide
@@ -134,6 +136,8 @@ func init() {
 	f.IntVar(&installOpts.APINodePort, "node-port", 0, fmt.Sprintf("Host port the API answers on (default %d)", install.DefaultAPINodePort))
 	f.IntVar(&installOpts.UINodePort, "ui-node-port", 0, fmt.Sprintf("Host port the web UI answers on (default %d)", install.DefaultUINodePort))
 	f.IntVar(&installOpts.OCINodePort, "oci-node-port", 0, fmt.Sprintf("Host port the OCI registry answers on (default %d)", install.DefaultOCINodePort))
+	f.StringVar(&installOpts.ExternalAPIURL, "api-url", "", "URL clients and browsers reach the API at, such as https://confighub-api.example.com, when an ingress or load balancer is in front of it (default: the one a previous run recorded, else http://localhost:<node-port>)")
+	f.StringVar(&installOpts.ExternalUIURL, "ui-url", "", "URL browsers reach the web UI at, such as https://confighub.example.com (default: the one a previous run recorded, else http://localhost:<ui-node-port>)")
 	f.StringVar(&installOpts.OCIURL, "oci-url", "", "URL clients reach the OCI registry at, such as https://oci.example.com, written to OCI_EXTERNAL_URL (default: the one a previous run recorded; unset, the server derives the scheme, host and port from the client's request)")
 	// Published now even though nothing is deployed behind it, because kind can
 	// only publish a port when it creates the node. See internal/install/kind.go.

@@ -157,6 +157,21 @@ func TestRegistryWithUnreachableTokenRealm(t *testing.T) {
 	}
 }
 
+// The realm of a Basic challenge is a name, not an address to try.
+func TestRegistryAskingForBasicCredentials(t *testing.T) {
+	registry := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("WWW-Authenticate", `Basic realm="ConfigHub OCI Registry"`)
+		w.WriteHeader(http.StatusUnauthorized)
+	}))
+	t.Cleanup(registry.Close)
+	host, port := hostPort(t, registry.URL)
+	api := apiServer(t, false, func() apiInfo { return apiInfo{OCIHost: host, OCIPort: port} })
+
+	if r := resultNamed(t, runChecks(context.Background(), api.Client(), api.URL), "Registry"); r.err != nil {
+		t.Errorf("a registry asking for Basic credentials failed: %v", r.err)
+	}
+}
+
 func TestNoRegistryAdvertised(t *testing.T) {
 	api := apiServer(t, false, func() apiInfo { return apiInfo{Version: "v0.9.10"} })
 	r := resultNamed(t, runChecks(context.Background(), api.Client(), api.URL), "Registry")
