@@ -2,6 +2,7 @@ package install
 
 import (
 	"fmt"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -81,6 +82,13 @@ type Options struct {
 
 	// UINodePort is where the browser reaches the web UI.
 	UINodePort int
+
+	// ExternalAPIURL and ExternalUIURL are where clients reach the API and
+	// browsers the web UI when that is not the NodePort on this machine: an
+	// ingress or a load balancer in front of the Services. Empty keeps the ones
+	// a previous run recorded. Read them through APIURL and UIURL.
+	ExternalAPIURL string
+	ExternalUIURL  string
 
 	// OCIURL is where clients reach the OCI registry, written to the server's
 	// OCI_EXTERNAL_URL. Empty keeps the one a previous run recorded, or leaves
@@ -240,8 +248,42 @@ func (o *Options) Defaults() error {
 	if err := o.adoptRecordedMetrics(); err != nil {
 		return err
 	}
+	if err := o.adoptRecordedURLs(); err != nil {
+		return err
+	}
 	return o.adoptRecordedStorage()
 }
+
+// adoptRecordedURLs keeps the API's and the UI's external addresses from the
+// previous render when no flag names them, so that a re-run, or 'keycloak
+// install', does not put the NodePort's back.
+//
+// A recorded localhost address is not adopted: it is the NodePort's own, which
+// follows the ports this run settles on.
+func (o *Options) adoptRecordedURLs() error {
+	for _, u := range []struct {
+		url            *string
+		configMap, key string
+	}{
+		{&o.ExternalAPIURL, uiConfigMapName, "CONFIGHUB_URL"},
+		{&o.ExternalUIURL, serverConfigMap, "CONFIGHUB_UI_URL"},
+	} {
+		if *u.url != "" {
+			continue
+		}
+		data, err := renderedConfigMapData(o.OutDir, u.configMap)
+		if err != nil {
+			return err
+		}
+		if recorded, err := url.Parse(data[u.key]); err == nil && recorded.Hostname() != "" && recorded.Hostname() != "localhost" {
+			*u.url = data[u.key]
+		}
+	}
+	return nil
+}
+
+// uiConfigMapName is the ConfigMap the UI's container reads.
+const uiConfigMapName = "confighub-ui-env"
 
 // adoptRecordedStorage keeps the bundled database's StorageClass and size from
 // the previous render when no flag names them.
@@ -352,6 +394,13 @@ func (o *Options) Validate() error {
 			config.DefaultSecretName, config.DefaultSecretName, o.ExistingSecret)
 	}
 
+	if err := config.ValidateAPIURL(o.ExternalAPIURL); err != nil {
+		return err
+	}
+	if err := config.ValidateUIURL(o.ExternalUIURL); err != nil {
+		return err
+	}
+
 	// The rest is the generator's own contract, checked by the same code that
 	// will check it again at Build time. Calling it here means a bad combination
 	// is reported before a cluster is created rather than after.
@@ -391,12 +440,25 @@ func (o *Options) deploymentOptions() config.Options {
 // APIURL is where the instance answers once it is up.
 //
 // A NodePort published on the host by kind, so this is a real URL that survives
-// the terminal closing -- not a port-forward that has to stay running.
+// the terminal closing -- not a port-forward that has to stay running. Or the
+// address the operator gave, when something else is in front of it.
 func (o *Options) APIURL() string {
+	if u := origin(o.ExternalAPIURL); u != "" {
+		return u
+	}
 	return fmt.Sprintf("http://localhost:%d", o.APINodePort)
 }
 
 // UIURL is where a browser opens the web UI.
 func (o *Options) UIURL() string {
+	if u := origin(o.ExternalUIURL); u != "" {
+		return u
+	}
 	return fmt.Sprintf("http://localhost:%d", o.UINodePort)
+}
+
+// origin drops what a URL may carry around its scheme, host and port, since
+// paths are appended to it and a browser's Origin header has no trailing slash.
+func origin(raw string) string {
+	return strings.TrimRight(strings.TrimSpace(raw), "/")
 }

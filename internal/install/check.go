@@ -158,8 +158,10 @@ func checkRegistry(ctx context.Context, client *http.Client, api string, info *a
 		r.hints = registryHints(info)
 		return r
 	}
-	// A 401 names where to get a token, and every pull goes there first. The
-	// server builds that address from the request it received, so behind a load
+	// From v0.11.33 the registry asks for Basic credentials on each request, and
+	// the realm of that challenge is only a name. An older server's Bearer
+	// challenge names where to get a token, and every pull goes there first. It
+	// builds that address from the request it received, so behind a load
 	// balancer that terminates TLS and adds no X-Forwarded-Proto (an NLB) it
 	// says http, where nothing listens.
 	if realm := challengeRealm(resp.Header.Get("WWW-Authenticate")); realm != "" {
@@ -243,9 +245,14 @@ func advertisedTokenEndpoint(ctx context.Context, client *http.Client, api strin
 	return doc.TokenEndpoint
 }
 
-// challengeRealm reads the realm from a Bearer WWW-Authenticate header.
+// challengeRealm reads the realm from a Bearer WWW-Authenticate header: the
+// token endpoint's URL. Empty for any other scheme, whose realm is not one.
 func challengeRealm(header string) string {
-	_, rest, ok := strings.Cut(header, `realm="`)
+	scheme, params, _ := strings.Cut(strings.TrimSpace(header), " ")
+	if !strings.EqualFold(scheme, "Bearer") {
+		return ""
+	}
+	_, rest, ok := strings.Cut(params, `realm="`)
 	if !ok {
 		return ""
 	}

@@ -13,6 +13,22 @@ import (
 // cluster is created, rather than as a pod in CrashLoopBackOff. A path would be
 // dropped by every client that builds /v2/ URLs from it.
 func ValidateOCIURL(raw string) error {
+	return validateOrigin("--oci-url", "https://oci.example.com", raw)
+}
+
+// ValidateAPIURL and ValidateUIURL accept the same for where clients reach the
+// API and browsers the UI: the server refuses to start with a
+// CONFIGHUB_EXTERNAL_URL that is anything else, and clients append paths to
+// both.
+func ValidateAPIURL(raw string) error {
+	return validateOrigin("--api-url", "https://confighub-api.example.com", raw)
+}
+
+func ValidateUIURL(raw string) error {
+	return validateOrigin("--ui-url", "https://confighub.example.com", raw)
+}
+
+func validateOrigin(flag, example, raw string) error {
 	raw = strings.TrimSpace(raw)
 	if raw == "" {
 		return nil
@@ -20,7 +36,7 @@ func ValidateOCIURL(raw string) error {
 	u, err := url.Parse(raw)
 	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Hostname() == "" ||
 		u.User != nil || strings.Trim(u.Path, "/") != "" || u.RawQuery != "" || u.Fragment != "" {
-		return fmt.Errorf("--oci-url must be an http or https URL with no path, like https://oci.example.com or https://oci.example.com:8443; got %q", raw)
+		return fmt.Errorf("%s must be an http or https URL with no path, like %s or %s:8443; got %q", flag, example, example, raw)
 	}
 	return nil
 }
