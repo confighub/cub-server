@@ -113,6 +113,17 @@ spec:
           capabilities:
             drop:
             - ALL
+        # The vet-schemas function caches the schemas it downloads in
+        # /tmp/kubeconform-cache. Nothing else is written there.
+        volumeMounts:
+        - name: tmp
+          mountPath: /tmp
+      volumes:
+      # A pod over the limit is evicted, so it is well above what the cache
+      # holds: the schemas of one Kubernetes version are about 55MB in all.
+      - name: tmp
+        emptyDir:
+          sizeLimit: 512Mi
       # Spread replicas across nodes, best effort. Inert at one replica, which is
       # what an install creates; it matters the moment anyone scales up.
       #
